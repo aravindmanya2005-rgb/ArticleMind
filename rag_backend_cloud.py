@@ -158,14 +158,19 @@ def search_articles(query, top_k=5):
 # INITIALIZE GROQ
 # ==========================================
 
+
 @st.cache_resource
 def load_llm():
 
+    api_key = get_groq_api_key()
+
     return ChatGroq(
         model=GROQ_MODEL,
+        api_key=api_key,
         temperature=0.2,
         max_retries=2
     )
+
 
 
 # ==========================================
