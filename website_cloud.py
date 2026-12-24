@@ -22,10 +22,10 @@ BACKEND_ERROR = ""
 
 try:
     from rag_backend_cloud import (
-    search_articles,
-    generate_answer,
-    summarize_article
-)
+        search_articles,
+        generate_answer,
+        summarize_article
+    )
 
     BACKEND_READY = True
 
@@ -47,15 +47,19 @@ defaults = {
 }
 
 for key, value in defaults.items():
+
     if key not in st.session_state:
         st.session_state[key] = value
 
 
 # =====================================================
-# 4. ARTICLE DETAILS
+# 4. ARTICLE DETAILS AND SOURCE URL
 # =====================================================
 
 def get_article_details(document):
+
+    if isinstance(document, dict):
+        document = document.get("document", "")
 
     document = str(document)
 
@@ -67,13 +71,41 @@ def get_article_details(document):
         content = document.split("Title:", 1)[1]
 
         if "\nArticle:" in content:
+
             title, description = content.split(
                 "\nArticle:", 1
             )
+
         else:
             title = content
 
     return title.strip(), description.strip()
+
+
+def get_article_url(document):
+
+    if isinstance(document, dict):
+
+        url = str(
+            document.get("article_url", "")
+        ).strip()
+
+        if url.startswith(("https://", "http://")):
+            return url
+
+    return ""
+
+
+def display_article_link(document):
+
+    url = get_article_url(document)
+
+    if url:
+        st.markdown(
+            f"[🔗 Read Original Article]({url})"
+        )
+    else:
+        st.warning("Article link is unavailable.")
 
 
 # =====================================================
@@ -194,7 +226,10 @@ hr {
 with st.sidebar:
 
     st.markdown("# 📚 ArticleMind")
-    st.caption("AI-Powered Research Assistant")
+
+    st.caption(
+        "AI-Powered Research Assistant"
+    )
 
     st.divider()
 
@@ -211,15 +246,18 @@ with st.sidebar:
     st.divider()
 
     st.markdown("### ✨ AI FEATURES")
+
     st.caption("🔎 Semantic Article Search")
     st.caption("🤖 AI Question Answering")
     st.caption("📝 Article Summarization")
     st.caption("📚 Retrieved Sources")
+    st.caption("🔗 Original Article Links")
 
     st.divider()
 
     if BACKEND_READY:
         st.success("AI Backend Connected")
+
     else:
         st.error("AI Backend Unavailable")
 
@@ -262,12 +300,14 @@ if page == "🏠 Home":
     with left:
 
         st.markdown("### 🔎 Smart Article Search")
+
         st.write(
             "Discover relevant research articles "
             "using semantic search."
         )
 
         st.markdown("### 🤖 AI Research Assistant")
+
         st.write(
             "Ask questions and get answers "
             "based on retrieved articles."
@@ -276,15 +316,17 @@ if page == "🏠 Home":
     with right:
 
         st.markdown("### 📝 Article Summarizer")
+
         st.write(
             "Convert lengthy article descriptions "
             "into simple summaries."
         )
 
         st.markdown("### 📚 Retrieved Sources")
+
         st.write(
             "View the articles used to generate "
-            "your AI answers."
+            "your AI answers, including source links."
         )
 
     if not BACKEND_READY:
@@ -329,7 +371,9 @@ elif page == "🔬 Research Dashboard":
         gap="large"
     )
 
+    # =================================================
     # LEFT SIDE: ARTICLE SEARCH
+    # =================================================
 
     with left:
 
@@ -382,7 +426,8 @@ elif page == "🔬 Research Dashboard":
                     except Exception as error:
 
                         st.error(
-                            f"Search Error: {type(error).__name__}: {error}"
+                            f"Search Error: "
+                            f"{type(error).__name__}: {error}"
                         )
 
         articles = st.session_state.articles
@@ -417,18 +462,27 @@ elif page == "🔬 Research Dashboard":
 
                     st.rerun()
 
+                # ORIGINAL ARTICLE LINK
+
+                display_article_link(document)
+
         else:
 
             st.info(
                 "Search for a topic to display research articles."
             )
 
+
+    # =================================================
     # RIGHT SIDE: AI ASSISTANT
+    # =================================================
 
     with right:
 
         st.markdown(
-            '<div class="section-heading">🤖 AI Research Assistant</div>',
+            '<div class="section-heading">'
+            '🤖 AI Research Assistant'
+            '</div>',
             unsafe_allow_html=True
         )
 
@@ -450,6 +504,10 @@ elif page == "🔬 Research Dashboard":
             st.caption(
                 f"Selected Article: {selected_title}"
             )
+
+            # SELECTED ARTICLE LINK
+
+            display_article_link(selected_document)
 
         else:
 
@@ -499,18 +557,23 @@ elif page == "🔬 Research Dashboard":
                         )
 
                         st.session_state.answer = answer
+
                         st.session_state.sources = [
                             selected_document
                         ]
+
                         st.session_state.last_question = question
 
                     except Exception as error:
 
                         st.error(
-                            f"Answer Error: {type(error).__name__}: {error}"
+                            f"Answer Error: "
+                            f"{type(error).__name__}: {error}"
                         )
 
+        # =================================================
         # ANSWER SECTION
+        # =================================================
 
         st.markdown(
             '<div class="section-heading">💡 Answer</div>',
@@ -521,7 +584,9 @@ elif page == "🔬 Research Dashboard":
 
             with st.container(border=True):
 
-                st.write(st.session_state.answer)
+                st.write(
+                    st.session_state.answer
+                )
 
         else:
 
@@ -529,10 +594,14 @@ elif page == "🔬 Research Dashboard":
                 "Your AI-generated answer will appear here."
             )
 
+        # =================================================
         # SOURCES SECTION
+        # =================================================
 
         st.markdown(
-            '<div class="section-heading">📚 Retrieved Sources</div>',
+            '<div class="section-heading">'
+            '📚 Retrieved Sources'
+            '</div>',
             unsafe_allow_html=True
         )
 
@@ -556,6 +625,10 @@ elif page == "🔬 Research Dashboard":
                         description[:500] +
                         ("..." if len(description) > 500 else "")
                     )
+
+                    # ORIGINAL SOURCE LINK
+
+                    display_article_link(document)
 
         else:
 
@@ -602,11 +675,17 @@ elif page == "📝 Article Summarizer":
             )[0]
         )
 
+        selected_document = articles[selected_index]
+
         title, description = get_article_details(
-            articles[selected_index]
+            selected_document
         )
 
         st.markdown(f"### 📄 {title}")
+
+        # ORIGINAL SOURCE LINK
+
+        display_article_link(selected_document)
 
         with st.container(border=True):
 
@@ -633,7 +712,8 @@ elif page == "📝 Article Summarizer":
                     except Exception as error:
 
                         st.error(
-                            f"Summary Error: {type(error).__name__}: {error}"
+                            f"Summary Error: "
+                            f"{type(error).__name__}: {error}"
                         )
 
         if st.session_state.summary:
@@ -642,7 +722,9 @@ elif page == "📝 Article Summarizer":
 
             with st.container(border=True):
 
-                st.write(st.session_state.summary)
+                st.write(
+                    st.session_state.summary
+                )
 
 
 # =====================================================
@@ -687,6 +769,7 @@ elif page == "ℹ️ About":
     - Generate answers using retrieved article content.
     - Summarize lengthy article descriptions.
     - Display retrieved source references.
+    - Provide links to original research articles.
     """)
 
     st.divider()
