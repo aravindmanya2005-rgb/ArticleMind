@@ -47,7 +47,6 @@ defaults = {
 }
 
 for key, value in defaults.items():
-
     if key not in st.session_state:
         st.session_state[key] = value
 
@@ -71,11 +70,9 @@ def get_article_details(document):
         content = document.split("Title:", 1)[1]
 
         if "\nArticle:" in content:
-
             title, description = content.split(
                 "\nArticle:", 1
             )
-
         else:
             title = content
 
@@ -102,10 +99,10 @@ def display_article_link(document):
 
     if url:
         st.markdown(
-            f"[🔗 Read Original Article]({url})"
+            f"🔗 [Read Article]({url})"
         )
     else:
-        st.warning("Article link is unavailable.")
+        st.caption("Article URL is not available for this result.")
 
 
 # =====================================================
@@ -257,9 +254,9 @@ with st.sidebar:
 
     if BACKEND_READY:
         st.success("AI Backend Connected")
-
     else:
         st.error("AI Backend Unavailable")
+        st.code(BACKEND_ERROR)
 
     st.caption("ArticleMind | 2026")
 
@@ -329,21 +326,11 @@ if page == "🏠 Home":
             "your AI answers, including source links."
         )
 
-    if not BACKEND_READY:
-
+    if BACKEND_READY:
+        st.success("ArticleMind AI backend is ready!")
+    else:
         st.error("AI Backend Error")
         st.code(BACKEND_ERROR)
-
-        st.info(
-            "Please check your Streamlit Secrets, "
-            "requirements.txt and backend configuration."
-        )
-
-    else:
-
-        st.success(
-            "ArticleMind AI backend is ready!"
-        )
 
 
 # =====================================================
@@ -371,9 +358,7 @@ elif page == "🔬 Research Dashboard":
         gap="large"
     )
 
-    # =================================================
     # LEFT SIDE: ARTICLE SEARCH
-    # =================================================
 
     with left:
 
@@ -420,6 +405,7 @@ elif page == "🔬 Research Dashboard":
                         st.session_state.answer = ""
                         st.session_state.sources = []
                         st.session_state.summary = ""
+                        st.session_state.last_question = ""
 
                         st.rerun()
 
@@ -462,8 +448,6 @@ elif page == "🔬 Research Dashboard":
 
                     st.rerun()
 
-                # ORIGINAL ARTICLE LINK
-
                 display_article_link(document)
 
         else:
@@ -472,10 +456,7 @@ elif page == "🔬 Research Dashboard":
                 "Search for a topic to display research articles."
             )
 
-
-    # =================================================
     # RIGHT SIDE: AI ASSISTANT
-    # =================================================
 
     with right:
 
@@ -504,8 +485,6 @@ elif page == "🔬 Research Dashboard":
             st.caption(
                 f"Selected Article: {selected_title}"
             )
-
-            # SELECTED ARTICLE LINK
 
             display_article_link(selected_document)
 
@@ -571,9 +550,7 @@ elif page == "🔬 Research Dashboard":
                             f"{type(error).__name__}: {error}"
                         )
 
-        # =================================================
         # ANSWER SECTION
-        # =================================================
 
         st.markdown(
             '<div class="section-heading">💡 Answer</div>',
@@ -594,9 +571,7 @@ elif page == "🔬 Research Dashboard":
                 "Your AI-generated answer will appear here."
             )
 
-        # =================================================
         # SOURCES SECTION
-        # =================================================
 
         st.markdown(
             '<div class="section-heading">'
@@ -625,8 +600,6 @@ elif page == "🔬 Research Dashboard":
                         description[:500] +
                         ("..." if len(description) > 500 else "")
                     )
-
-                    # ORIGINAL SOURCE LINK
 
                     display_article_link(document)
 
@@ -682,8 +655,6 @@ elif page == "📝 Article Summarizer":
         )
 
         st.markdown(f"### 📄 {title}")
-
-        # ORIGINAL SOURCE LINK
 
         display_article_link(selected_document)
 
@@ -769,7 +740,7 @@ elif page == "ℹ️ About":
     - Generate answers using retrieved article content.
     - Summarize lengthy article descriptions.
     - Display retrieved source references.
-    - Provide links to original research articles.
+    - Provide links to article sources.
     """)
 
     st.divider()
