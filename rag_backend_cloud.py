@@ -45,6 +45,23 @@ def get_groq_api_key():
 
 
 # ==========================================
+# INITIALIZE GROQ LLM
+# ==========================================
+
+@st.cache_resource
+def load_llm():
+
+    api_key = get_groq_api_key()
+
+    return ChatGroq(
+        model=GROQ_MODEL,
+        api_key=api_key,
+        temperature=0.2,
+        max_retries=2
+    )
+
+
+# ==========================================
 # LOAD ARTICLE DATA
 # ==========================================
 
@@ -81,6 +98,11 @@ def load_articles():
 def load_search_resources():
 
     df = load_articles()
+
+    if df.empty:
+        raise ValueError(
+            "The article dataset is empty."
+        )
 
     model = SentenceTransformer(EMBEDDING_MODEL)
 
@@ -136,10 +158,15 @@ def load_search_resources():
 
 def search_articles(query, top_k=5):
 
-    if not query.strip():
+    if not query or not query.strip():
         return []
 
     model, collection = load_search_resources()
+
+    total_articles = collection.count()
+
+    if total_articles == 0:
+        return []
 
     query_embedding = model.encode(
         query,
@@ -148,29 +175,32 @@ def search_articles(query, top_k=5):
 
     results = collection.query(
         query_embeddings=[query_embedding],
-        n_results=min(top_k, collection.count())
+        n_results=min(top_k, total_articles),
+        include=["documents", "metadatas"]
     )
 
-    return results["documents"][0] if results["documents"] else []
+    articles = []
 
+    documents = results.get("documents", [[]])[0]
+    metadatas = results.get("metadatas", [[]])[0]
 
-# ==========================================
-# INITIALIZE GROQ
-# ==========================================
+    for document, metadata in zip(documents, metadatas):
 
+        metadata = metadata or {}
 
-@st.cache_resource
-def load_llm():
+        articles.append({
+            "document": document,
+            "title": metadata.get(
+                "title",
+                "Research Article"
+            ),
+            "article_url": metadata.get(
+                "article_url",
+                ""
+            )
+        })
 
-    api_key = get_groq_api_key()
-
-    return ChatGroq(
-        model=GROQ_MODEL,
-        api_key=api_key,
-        temperature=0.2,
-        max_retries=2
-    )
-
+    return articles
 
 
 # ==========================================
@@ -182,7 +212,18 @@ def generate_answer(question, documents):
     if not documents:
         return "No relevant articles were found."
 
-    context = "\n\n".join(documents)
+    article_texts = []
+
+    for item in documents:
+
+        if isinstance(item, dict):
+            article_texts.append(
+                item.get("document", "")
+            )
+        else:
+            article_texts.append(str(item))
+
+    context = "\n\n".join(article_texts)
 
     prompt = f"""
 You are ArticleMind, an AI research assistant.
